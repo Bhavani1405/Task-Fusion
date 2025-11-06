@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container py-5 text-center">
+  <h2 class="fw-bold text-primary mb-4 fade-in">📋 Your Boards</h2>
+
+  <!-- Add Board Form -->
+  <form method="POST" action="{{ url_for('create_board') }}" class="d-flex justify-content-center mb-5 flex-wrap gap-2">
+    <input type="text" name="board_name" class="form-control shadow-sm w-auto rounded-pill px-3" placeholder="Enter board name" required>
+    <button type="submit" class="btn btn-gradient rounded-pill px-4 fw-bold">+ Create Board</button>
+  </form>
+
+  <!-- Board Cards -->
+  <div id="board-list" class="row justify-content-center g-4">
+    {% for board in boards %}
+    <div class="col-md-3 col-sm-6 fade-in">
+      <div class="card board-card shadow-sm rounded-4 p-4">
+        <div class="mb-3">
+          <h5 class="fw-bold text-primary">{{ board.name }}</h5>
+          <p class="small text-muted">Created: {{ board.date_created.strftime('%d %b %Y') }}</p>
+        </div>
+
+        <div class="d-flex justify-content-center gap-2">
+          <a href="{{ url_for('view_board', board_id=board.id) }}" class="btn btn-success btn-sm rounded-pill px-3">
+            <i class="fa fa-folder-open me-1"></i> Open
+          </a>
+
+          <!-- Edit -->
+          <button class="btn btn-warning btn-sm rounded-pill edit-board-btn"
+                  data-board-id="{{ board.id }}"
+                  data-name="{{ board.name }}">
+            <i class="fa fa-edit"></i>
+          </button>
+
+          <!-- Delete -->
+          <form method="POST" action="{{ url_for('delete_board', board_id=board.id) }}" class="d-inline delete-board-form">
+            <button type="submit" class="btn btn-danger btn-sm rounded-pill"><i class="fa fa-trash"></i></button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12 text-muted mt-4 fade-in">
+      <p>No boards yet. Create your first board above! 🚀</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editBoardModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-4 rounded-4 shadow-lg border-0">
+      <h5 class="fw-bold text-primary mb-3">✏️ Edit Board</h5>
+      <form id="editBoardForm" method="POST">
+        <input type="text" id="editBoardName" name="board_name" class="form-control mb-3" placeholder="Enter new name" required>
+        <div class="text-end">
+          <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success rounded-pill fw-bold px-4">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Socket.IO + Script -->
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const socket = io();
+  const editModal = new bootstrap.Modal(document.getElementById("editBoardModal"));
+  const editForm = document.getElementById("editBoardForm");
+  const editName = document.getElementById("editBoardName");
+
+  // 🔁 Bind buttons dynamically
+  function bindEvents() {
+    // --- Edit board ---
+    document.querySelectorAll(".edit-board-btn").forEach(btn => {
+      btn.onclick = () => {
+        editForm.action = `/update_board/${btn.dataset.boardId}`;
+        editName.value = btn.dataset.name;
+        editModal.show();
+      };
+    });
+
+    // --- Delete board ---
+    document.querySelectorAll(".delete-board-form").forEach(form => {
+      form.addEventListener("submit", async e => {
+        e.preventDefault();
+        if (confirm("🗑️ Are you sure you want to delete this board?")) {
+          await fetch(form.action, { method: "POST" });
+          socket.emit("refresh_dashboard");
+          showToast("🗑️ Board deleted successfully!", "success");
+        }
+      });
+    });
+  }
+
+  bindEvents();
+
+  // --- Save Edit ---
+  editForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    await fetch(editForm.action, { method: "POST", body: new FormData(editForm) });
+    editModal.hide();
+    socket.emit("refresh_dashboard");
+    showToast("✅ Board name updated successfully!", "success");
+  });
+
+  // --- Real-time Dashboard Refresh ---
+  socket.on("refresh_dashboard", async () => {
+    const res = await fetch("/dashboard?ajax=1");
+    const html = await res.text();
+    document.querySelector("#board-list").innerHTML =
+      new DOMParser().parseFromString(html, "text/html").body.innerHTML;
+    bindEvents();
+  });
+});
+</script>
+
+<style>
+/* ✨ Animations */
+.fade-in {
+  animation: fadeIn 0.6s ease-in-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 🎨 Board Styling */
+.board-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s ease;
+}
+.board-card:hover {
+  border-color: #3b82f6;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+
+/* 🌈 Buttons */
+.btn-gradient {
+  background: linear-gradient(90deg, #6366f1, #3b82f6);
+  color: white;
+  border: none;
+}
+.btn-gradient:hover {
+  background: linear-gradient(90deg, #4f46e5, #2563eb);
+}
+</style>
+
+{% endblock %}

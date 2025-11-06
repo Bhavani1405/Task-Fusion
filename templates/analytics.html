@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container py-5">
+  <div class="text-center mb-5">
+    <h2 class="fw-bold text-primary">{{ board.name }} — Analytics</h2>
+    <p class="text-muted">Track your board’s progress and task distribution</p>
+    <a href="{{ url_for('view_board', board_id=board.id) }}" class="btn btn-outline-dark mt-3">← Back to Board</a>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="row justify-content-center mb-4">
+    <div class="col-md-3 mb-3">
+      <div class="card shadow-sm p-3 text-center border-0 bg-light rounded-3">
+        <h5 class="fw-bold text-primary mb-2">📋 Total Cards</h5>
+        <h2 class="fw-bold text-dark">{{ total_cards }}</h2>
+      </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+      <div class="card shadow-sm p-3 text-center border-0 bg-light rounded-3">
+        <h5 class="fw-bold text-primary mb-2">👥 Collaborators</h5>
+        <h2 class="fw-bold text-dark">{{ collaborators_count }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task Distribution -->
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card shadow-sm p-4 rounded-4 border-0 bg-white">
+        <h5 class="text-center fw-bold text-primary mb-4">📈 Task Distribution (in %)</h5>
+
+        {% if analytics_data and analytics_data|length > 0 %}
+        <table class="table table-bordered text-center align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>List Name</th>
+              <th>Cards</th>
+              <th>Percentage (%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in analytics_data %}
+            <tr>
+              <td class="fw-semibold">{{ item.list }}</td>
+              <td>{{ item.count }}</td>
+              <td>
+                <div class="d-flex align-items-center justify-content-center gap-2">
+                  <div class="progress w-50" style="height: 10px;">
+                    <div class="progress-bar bg-primary" style="width: {{ item.percent }}%;"></div>
+                  </div>
+                  <span>{{ item.percent }}%</span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="text-center text-muted">No cards available yet to display analytics.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

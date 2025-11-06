@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container py-4">
+  <div class="text-center mb-4">
+    <h2 class="fw-bold text-primary">{{ board.name }}</h2>
+    <p class="text-muted small">Created on {{ board.date_created.strftime('%d %b %Y') }}</p>
+
+    <!-- Add List -->
+    <form method="POST" action="{{ url_for('add_list', board_id=board.id) }}" class="d-inline-flex justify-content-center flex-wrap gap-2">
+      <input type="text" name="list_name" class="form-control shadow-sm w-auto" placeholder="New List Name" required>
+      <input type="date" name="deadline" class="form-control shadow-sm w-auto">
+      <button type="submit" class="btn btn-primary fw-bold px-3">+ Add List</button>
+    </form>
+
+    <!-- Navigation Buttons -->
+    <div class="mt-3">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-dark ms-2">← Back</a>
+      <a href="{{ url_for('analytics', board_id=board.id) }}" class="btn btn-info ms-2">📊 Analytics</a>
+    </div>
+
+    <!-- Add Collaborator -->
+    <form method="POST" action="{{ url_for('add_collaborator', board_id=board.id) }}" class="mt-3 d-flex justify-content-center">
+      <input type="text" name="username" class="form-control w-25 me-2" placeholder="Add collaborator username" required>
+      <button type="submit" class="btn btn-success">Add Collaborator</button>
+    </form>
+
+    <!-- Collaborators -->
+    <div class="mt-2">
+      <strong>Collaborators:</strong>
+      {% if board.collaborators %}
+        {% for user in board.collaborators %}
+          <span class="badge bg-primary text-light me-1">{{ user.username }}</span>
+        {% endfor %}
+      {% else %}
+        <span class="text-muted">No collaborators yet.</span>
+      {% endif %}
+    </div>
+
+    <!-- Voice Controls -->
+    <div class="mt-4 text-center">
+      <button id="startVoice" class="btn btn-primary rounded-pill px-4 py-2">🎤 Speak Task</button>
+      <p id="voiceStatus" class="mt-2 text-muted small"></p>
+    </div>
+  </div>
+
+  <!-- Kanban Board -->
+  <div id="kanban-board" class="d-flex flex-wrap gap-3 justify-content-center">
+    {% for list in board.lists %}
+    <div class="list-container bg-white p-3 rounded-4 shadow-sm" style="width:280px;" data-list-id="{{ list.id }}">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="text-primary fw-bold">{{ list.name }}</h5>
+        <div>
+          <button class="btn btn-warning btn-sm edit-list-btn"
+                  data-list-id="{{ list.id }}"
+                  data-name="{{ list.name }}"
+                  data-deadline="{{ list.deadline.strftime('%Y-%m-%d') if list.deadline else '' }}">
+            <i class="fa fa-edit"></i>
+          </button>
+          <form method="POST" action="{{ url_for('delete_list', list_id=list.id) }}" class="d-inline">
+            <button type="submit" class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></button>
+          </form>
+        </div>
+      </div>
+
+      {% if list.deadline %}
+      <p class="text-danger small fw-bold">Deadline: {{ list.deadline.strftime('%d %b %Y') }}</p>
+      {% endif %}
+
+      <!-- Cards -->
+      <div class="kanban-cards bg-light border rounded-3 p-2" data-list-id="{{ list.id }}" style="min-height: 80px;">
+        {% for card in list.cards %}
+        <div class="card p-2 mb-2 shadow-sm rounded-3 card-item"
+             draggable="true"
+             data-card-id="{{ card.id }}"
+             data-deadline="{{ card.deadline.strftime('%Y-%m-%d') if card.deadline else '' }}">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <h6 class="fw-bold mb-1">{{ card.title }}</h6>
+              <p class="small text-muted mb-1">{{ card.description or 'No description' }}</p>
+              <p class="small text-muted mb-0">Created: {{ card.date_created.strftime('%d %b %Y') }}</p>
+              {% if card.deadline %}
+              <p class="text-danger small mb-0">Due: {{ card.deadline.strftime('%d %b %Y') }}</p>
+              {% endif %}
+            </div>
+            <div class="ms-2">
+              <button class="btn btn-sm btn-warning edit-card-btn"
+                      data-card-id="{{ card.id }}"
+                      data-title="{{ card.title }}"
+                      data-description="{{ card.description }}"
+                      data-deadline="{{ card.deadline.strftime('%Y-%m-%d') if card.deadline else '' }}">
+                <i class="fa fa-edit"></i>
+              </button>
+              <form method="POST" action="{{ url_for('delete_card', card_id=card.id) }}" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Add Card -->
+      <form method="POST" action="{{ url_for('add_card', list_id=list.id) }}" class="mt-3">
+        <input type="text" name="card_title" class="form-control mb-2" placeholder="Card title" required>
+        <textarea name="card_description" class="form-control mb-2" placeholder="Description (optional)"></textarea>
+        <input type="date" name="card_deadline" class="form-control mb-2">
+        <button type="submit" class="btn btn-primary w-100 rounded-pill">Add Card</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- === MODALS === -->
+<div class="modal fade" id="editCardModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-4 rounded-4 shadow">
+      <h5 class="fw-bold mb-3 text-primary">Edit Card</h5>
+      <form id="editCardForm" method="POST">
+        <input type="text" id="editCardTitle" name="card_title" class="form-control mb-2" placeholder="Card title" required>
+        <textarea id="editCardDesc" name="card_description" class="form-control mb-2" placeholder="Card description"></textarea>
+        <input type="date" id="editCardDeadline" name="card_deadline" class="form-control mb-3">
+        <div class="text-end">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editListModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-4 rounded-4 shadow">
+      <h5 class="fw-bold mb-3 text-primary">Edit List</h5>
+      <form id="editListForm" method="POST">
+        <input type="text" id="editListName" name="list_name" class="form-control mb-2" placeholder="List name" required>
+        <input type="date" id="editListDeadline" name="deadline" class="form-control mb-3">
+        <div class="text-end">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- === SOCKET.IO, VOICE & DRAG-DROP === -->
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const boardId = {{ board.id }};
+  const socket = io();
+  socket.emit("join_board", { board_id: boardId });
+
+  // === Drag & Drop with live sync ===
+  let draggedCard = null;
+  function enableDragDrop() {
+    document.querySelectorAll(".card-item").forEach(card => {
+      card.addEventListener("dragstart", e => {
+        draggedCard = card;
+        e.dataTransfer.effectAllowed = "move";
+        card.classList.add("opacity-50");
+      });
+      card.addEventListener("dragend", () => {
+        card.classList.remove("opacity-50");
+        draggedCard = null;
+      });
+    });
+
+    document.querySelectorAll(".kanban-cards").forEach(list => {
+      list.addEventListener("dragover", e => e.preventDefault());
+      list.addEventListener("drop", e => {
+        e.preventDefault();
+        if (!draggedCard) return;
+        list.appendChild(draggedCard);
+        const newListId = list.dataset.listId;
+        const cardId = draggedCard.dataset.cardId;
+
+        // Get new order for reindexing
+        const orderedIds = Array.from(list.querySelectorAll(".card-item")).map(c => c.dataset.cardId);
+
+        fetch(`/move_card/${cardId}/${newListId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ordered_ids: orderedIds })
+        }).then(() => socket.emit("refresh_board", { board_id: boardId }));
+      });
+    });
+  }
+  enableDragDrop();
+
+  // === Real-time updates ===
+  socket.on("refresh_board", data => {
+    if (data.board_id === boardId) {
+      fetch(`/board/${boardId}?ajax=1`)
+        .then(res => res.text())
+        .then(html => {
+          document.querySelector("#kanban-board").innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
+          enableDragDrop();
+        });
+    }
+  });
+
+  // === Voice Recognition ===
+  const startBtn = document.getElementById("startVoice");
+  const statusText = document.getElementById("voiceStatus");
+  let recognition, isRecording = false;
+
+  if ('webkitSpeechRecognition' in window) {
+    recognition = new webkitSpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+
+    recognition.onstart = () => {
+      isRecording = true;
+      statusText.innerText = "🎙️ Listening...";
+    };
+
+    recognition.onend = () => {
+      isRecording = false;
+      statusText.innerText = "🛑 Stopped.";
+    };
+
+    recognition.onresult = async (event) => {
+      const transcript = event.results[0][0].transcript.trim().toLowerCase();
+      let matchedList = null;
+      document.querySelectorAll(".list-container").forEach(list => {
+        const name = list.querySelector("h5").innerText.toLowerCase();
+        if (transcript.includes(name)) matchedList = list;
+      });
+      const targetList = matchedList || document.querySelector(".list-container");
+      if (!targetList) return;
+
+      const title = transcript.replace("add", "").replace("to", "").trim();
+      const form = new FormData();
+      form.append("card_title", title);
+      form.append("card_description", `Voice added: ${transcript}`);
+
+      await fetch(`/add_card/${targetList.dataset.listId}`, { method: "POST", body: form });
+      socket.emit("refresh_board", { board_id: boardId });
+      statusText.innerText = `✅ Added "${title}"`;
+    };
+
+    startBtn.onclick = () => {
+      if (!isRecording) recognition.start();
+    };
+  } else {
+    statusText.innerText = "❌ Voice not supported on this browser.";
+  }
+
+  // === Edit Card/List ===
+  const editCardModal = new bootstrap.Modal(document.getElementById("editCardModal"));
+  const editListModal = new bootstrap.Modal(document.getElementById("editListModal"));
+  const editCardForm = document.getElementById("editCardForm");
+  const editListForm = document.getElementById("editListForm");
+
+  document.addEventListener("click", e => {
+    const cardBtn = e.target.closest(".edit-card-btn");
+    if (cardBtn) {
+      editCardForm.action = `/update_card/${cardBtn.dataset.cardId}`;
+      document.getElementById("editCardTitle").value = cardBtn.dataset.title;
+      document.getElementById("editCardDesc").value = cardBtn.dataset.description;
+      document.getElementById("editCardDeadline").value = cardBtn.dataset.deadline || "";
+      editCardModal.show();
+    }
+
+    const listBtn = e.target.closest(".edit-list-btn");
+    if (listBtn) {
+      editListForm.action = `/update_list/${listBtn.dataset.listId}`;
+      document.getElementById("editListName").value = listBtn.dataset.name;
+      document.getElementById("editListDeadline").value = listBtn.dataset.deadline || "";
+      editListModal.show();
+    }
+  });
+
+  editCardForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    await fetch(editCardForm.action, { method: "POST", body: new FormData(editCardForm) });
+    editCardModal.hide();
+    socket.emit("refresh_board", { board_id: boardId });
+  });
+
+  editListForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    await fetch(editListForm.action, { method: "POST", body: new FormData(editListForm) });
+    editListModal.hide();
+    socket.emit("refresh_board", { board_id: boardId });
+  });
+});
+</script>
+
+<style>
+.card-item { cursor: grab; transition: transform 0.2s ease; }
+.card-item:hover { transform: scale(1.02); }
+.opacity-50 { opacity: 0.5; }
+.list-container { transition: all 0.3s ease; }
+.list-container:hover { transform: translateY(-3px); box-shadow: 0 6px 15px rgba(0,0,0,0.1); }
+.btn-primary, .btn-success { border-radius: 20px; }
+</style>
+
+{% endblock %}

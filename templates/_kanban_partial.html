@@ -1,0 +1,40 @@
+<div id="kanban-board" class="kanban-board mt-5 d-flex flex-wrap gap-3 justify-content-center">
+  {% for list in lists %}
+  <div class="kanban-column shadow-sm p-3 rounded list-container bg-white" data-list-id="{{ list.id }}">
+    <div class="kanban-column-header d-flex justify-content-between align-items-center mb-2">
+      <h5 class="fw-bold text-primary">{{ list.name }}</h5>
+      <div class="d-flex gap-1">
+        <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editListModal{{ list.id }}">
+          <i class="fa fa-edit"></i>
+        </button>
+        <form method="POST" action="{{ url_for('delete_list', list_id=list.id) }}" onsubmit="return confirm('Delete this list and all its cards?');">
+          <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></button>
+        </form>
+      </div>
+    </div>
+
+    {% if list.deadline %}
+    <p class="text-danger small mb-2"><strong>List Deadline:</strong> {{ list.deadline.strftime('%d %b %Y') }}</p>
+    {% endif %}
+
+    <!-- Cards -->
+    <div class="kanban-cards bg-light p-2 rounded" data-list-id="{{ list.id }}">
+      {% for card in list.cards %}
+      <div class="kanban-card shadow-sm p-2 mb-2 bg-white rounded card-item"
+           id="card-{{ card.id }}"
+           draggable="true"
+           data-card-id="{{ card.id }}">
+        <p class="fw-semibold mb-1 text-dark">{{ card.title }}</p>
+        {% if card.description %}
+        <p class="small text-muted mb-1">{{ card.description }}</p>
+        {% endif %}
+        {% if card.deadline %}
+        <p class="small text-danger mb-1">⏰ Due: {{ card.deadline.strftime('%d %b %Y') }}</p>
+        {% endif %}
+        <small class="text-muted">Created: {{ card.date_created.strftime('%d %b %Y') }}</small>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>

@@ -1,0 +1,135 @@
+/* ---------------- Base ---------------- */
+body {
+  font-family: 'Poppins', sans-serif;
+  background: #f4f6fa;
+  color: #333;
+  margin: 0;
+}
+
+/* ---------------- Navbar ---------------- */
+.navbar {
+  background: linear-gradient(90deg, #4f46e5, #3b82f6);
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 25px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+.navbar a {
+  color: white;
+  margin-left: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.navbar a:hover {
+  opacity: 0.8;
+}
+.logout-btn {
+  background: #ef4444;
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+.logout-btn:hover {
+  background: #dc2626;
+}
+.logo {
+  font-weight: 600;
+  font-size: 1.4em;
+}
+
+/* ---------------- Dashboard ---------------- */
+.btn-gradient {
+  background: linear-gradient(135deg, #007bff, #00bcd4);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  transition: all 0.3s ease;
+}
+.btn-gradient:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+/* ---------------- Kanban Board ---------------- */
+.kanban-wrapper {
+  padding: 40px;
+  background: transparent;
+  min-height: 100vh;
+}
+.kanban-column {
+  background: white;
+  border-radius: 10px;
+  min-width: 280px;
+  padding: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+.kanban-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  transition: 0.2s;
+}
+.kanban-card:hover {
+  transform: scale(1.02);
+}
+
+/* ---------------- Modal (Simple, No Blur) ---------------- */
+.modal-backdrop.show {
+  opacity: 0 !important;
+}
+
+.modal {
+  z-index: 2000 !important;
+  background: transparent !important;
+  pointer-events: auto !important;
+}
+
+.modal-content {
+  background: #fff !important;
+  border: 1px solid #ccc !important;
+  border-radius: 10px !important;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+  animation: none !important;
+  padding: 20px;
+}
+
+.modal-header,
+.modal-footer {
+  border: none !important;
+}
+
+.modal .btn {
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* ---------------- Toast ---------------- */
+#toastContainer {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toast-custom {
+  background: white;
+  color: #111;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-weight: 500;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+  animation: slideIn 0.4s ease, fadeOut 0.5s ease 3.5s forwards;
+}
+@keyframes slideIn {
+  from { transform: translateX(120%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes fadeOut {
+  to { opacity: 0; transform: translateX(150%); }
+}
